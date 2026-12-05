@@ -8,7 +8,7 @@ struct ClamAVApp: App {
     private var state: AppState { appDelegate.state }
 
     var body: some Scene {
-        WindowGroup("ClamAV for Mac", id: "main") {
+        WindowGroup("Bivalva", id: "main") {
             ConsoleView(state: state)
                 .frame(minWidth: 640, minHeight: 480)
                 .onOpenURL { url in
@@ -44,7 +44,7 @@ struct ClamAVApp: App {
                     .keyboardShortcut(",", modifiers: [.command])
             }
         }
-        MenuBarExtra("ClamAV for Mac", systemImage: state.isScanning ? "magnifyingglass" : "shield.lefthalf.filled") {
+        MenuBarExtra("Bivalva", systemImage: state.isScanning ? "magnifyingglass" : "shield.lefthalf.filled") {
             MenuBarView(state: state)
         }
     }
@@ -59,7 +59,7 @@ private struct MenuBarView: View {
     @Bindable var state: AppState
     @Environment(\.openWindow) private var openWindow
     var body: some View {
-        Text("ClamAV for Mac")
+        Text("Bivalva")
         Text(state.isScanning ? "Scan in progress" : (state.engineIsPreparing ? "Engine starting" : (state.engine.available ? "On-demand engine available" : "Engine unavailable")))
         Text("Real-time protection unavailable")
         Divider()
@@ -69,6 +69,6 @@ private struct MenuBarView: View {
         if state.isScanning { Button("Cancel Scan") { state.cancelScan() } }
         Button("Update Definitions") { state.updateDefinitions() }.disabled(state.isUpdating)
         Divider()
-        Button("Quit ClamAV for Mac") { NSApp.terminate(nil) }.keyboardShortcut("q")
+        Button("Quit Bivalva") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }

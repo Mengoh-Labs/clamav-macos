@@ -16,7 +16,7 @@ enum ServiceInstallation {
     }
     static func validateProductionLocation(_ helper: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser) throws {
         let path = helper.standardizedFileURL.path
-        guard !path.contains("/AppTranslocation/"), !path.contains("/Downloads/") else { throw IPCError.invalid("Install ClamAV for Mac in /Applications or ~/Applications before registering its background service.") }
+        guard !path.contains("/AppTranslocation/"), !path.contains("/Downloads/") else { throw IPCError.invalid("Install Bivalva in /Applications or ~/Applications before registering its background service.") }
         let components = helper.pathComponents
         let bases = [URL(fileURLWithPath: "/Applications"), home.appendingPathComponent("Applications")]
         let valid = bases.contains { base in

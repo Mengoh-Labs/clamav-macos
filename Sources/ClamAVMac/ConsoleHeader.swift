@@ -65,10 +65,10 @@ struct ConsoleView: View {
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
-                if let logo = ClamAssets.officialLogo {
-                    Image(nsImage: logo).renderingMode(.original).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityLabel("Official ClamAV logo")
+                if let logo = ClamAssets.bivalvaLogo {
+                    Image(nsImage: logo).renderingMode(.original).resizable().scaledToFit().frame(width: 34, height: 34).accessibilityHidden(true)
                 }
-                Text("ClamAV").font(.system(size: 22, weight: .semibold, design: .rounded)).tracking(-1)
+                Text("Bivalva").font(.system(size: 22, weight: .semibold, design: .rounded)).tracking(-1)
             }.padding(.horizontal, 9).padding(.top, compactSidebar ? 12 : 22).padding(.bottom, compactSidebar ? 14 : 24)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
@@ -126,7 +126,7 @@ struct ConsoleView: View {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "Development"
         let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
         let fingerprint = Bundle.main.object(forInfoDictionaryKey: "MLBuildFingerprint") as? String
-        return "CLAMAV / " + version + (build.map { " (\($0))" } ?? "") + (fingerprint.map { "\n" + $0.uppercased() } ?? "")
+        return "BIVALVA / " + version + (build.map { " (\($0))" } ?? "") + (fingerprint.map { "\n" + $0.uppercased() } ?? "")
     }
     private var pageHeader: some View {
         VStack(alignment: .leading, spacing: 10) {

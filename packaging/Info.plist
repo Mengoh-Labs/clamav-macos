@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>ClamAV for Mac</string>
+	<string>Bivalva</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>
@@ -19,12 +19,14 @@
 			</array>
 		</dict>
 	</array>
+	<key>CFBundleIconFile</key>
+	<string>Bivalva.icns</string>
 	<key>CFBundleExecutable</key>
 	<string>ClamAVMac</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.mengohlabs.clamav</string>
 	<key>CFBundleName</key>
-	<string>ClamAV for Mac</string>
+	<string>Bivalva</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -41,7 +43,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Scan with ClamAV for Mac</string>
+				<string>Scan with Bivalva</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>scanFiles</string>

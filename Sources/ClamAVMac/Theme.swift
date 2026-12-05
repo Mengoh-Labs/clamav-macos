@@ -133,8 +133,8 @@ struct EngineLoadingPlaceholder: View {
 }
 
 @MainActor enum ClamAssets {
-    static let officialLogo: NSImage? = {
-        guard let url = Bundle.module.url(forResource: "clamav-official", withExtension: "png"), let image = NSImage(contentsOf: url) else { return nil }
+    static let bivalvaLogo: NSImage? = {
+        guard let url = Bundle.module.url(forResource: "Bivalva", withExtension: "png"), let image = NSImage(contentsOf: url) else { return nil }
         image.isTemplate = false
         return image
     }()

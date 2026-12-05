@@ -95,7 +95,7 @@ struct SettingsView: View {
         }
         Section("Scan policy") {
             LabeledContent("Detection settings", value: policyManaged ? "Managed by ClamAV" : "Controlled by existing engine")
-            Text(policyManaged ? "Changes apply to new scans after you save." : "These saved preferences cannot change an external engine’s policy. Path exclusions are still applied by ClamAV for Mac.").font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
+            Text(policyManaged ? "Changes apply to new scans after you save." : "These saved preferences cannot change an external engine’s policy. Path exclusions are still applied by Bivalva.").font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
         }
     }
     @ViewBuilder private var exclusions: some View {

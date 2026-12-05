@@ -1,4 +1,4 @@
-# ClamAV for Mac
+# Bivalva
 
 A native macOS antivirus project from Mengoh Labs, built with Swift 6.4.2 and the ClamAV scanning engine. This is active development, not a production-ready antivirus release.
 
@@ -23,7 +23,7 @@ Requires macOS 15+, Xcode 27.2 / Swift 6.4.2 or compatible newer stable Mac tool
 ```sh
 swift test
 CONFIGURATION=debug scripts/build-app.sh
-open 'artifacts/ClamAV for Mac.app'
+open 'artifacts/Bivalva.app'
 ```
 
 The background service owns its ClamAV daemon, socket and definitions. Source-only development can bootstrap from a local engine. The bundled ARM64 build uses the private macOS 15 runtime from [the engine build recipe](docs/engine-build.md), without a Homebrew runtime dependency. Ordinary users must not need Homebrew or a separate CLI installation. Existing signed definitions can be verified and copied once; FreshClam then maintains the private database.

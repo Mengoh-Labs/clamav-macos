@@ -9,7 +9,6 @@ final class ClamAVApplicationDelegate: NSObject, NSApplicationDelegate, UNUserNo
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.servicesProvider = self
-        if let logo = ClamAssets.officialLogo { NSApp.applicationIconImage = logo }
         observationTask = Task { [state] in await state.observe() }
         if ProcessInfo.processInfo.arguments.contains("--background-notifications") { NSApp.hide(nil) }
         if Bundle.main.bundleIdentifier != nil { UNUserNotificationCenter.current().delegate = self }
@@ -43,7 +42,7 @@ final class ClamAVApplicationDelegate: NSObject, NSApplicationDelegate, UNUserNo
             return
         }
         guard !state.isScanning else {
-            error.pointee = "A scan is already running in ClamAV for Mac. Cancel it before starting another scan." as NSString
+            error.pointee = "A scan is already running in Bivalva. Cancel it before starting another scan." as NSString
             return
         }
         state.startScan(paths: paths, kind: .custom)

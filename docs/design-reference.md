@@ -2,7 +2,7 @@
 
 Use the native Omniflow application as the reference for layout, navigation, spacing, typography, tables, themes and window behavior. This is a native SwiftUI console; it does not embed Omniflow or its source.
 
-ClamAV identity comes from Cisco's official site. The PNG at `Sources/ClamAVMac/Resources/clamav-official.png` is the original, unmodified 305×248 RGBA image downloaded from https://www.clamav.net/assets/clamav-trademark.png on 2026-12-05. Copyright Cisco and/or its affiliates; ClamAV is their trademark. Display scaling preserves its aspect ratio. This community Mac frontend does not imply Cisco endorsement.
+The Bivalva app icon and sidebar use original paired-valve artwork in Sources/ClamAVMac/Resources/Bivalva.png.
 
 Official website stylesheet source: https://www.clamav.net/assets/application-23b57fd2531ec28deb5aee90e56f5eb69dc44066975e1ae2ca5017f2a85e0a1d.css
 

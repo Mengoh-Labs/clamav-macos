@@ -8,4 +8,4 @@ FreshClam consumes Talos's signed definition databases. This repository does not
 
 The per-user service owns a private ClamAV daemon. Source-only development can use a local engine; the ARM64 bundle recipe packages a private runtime. Shipping a combined installer requires including corresponding engine source/build instructions and every required third-party notice. No engine binary or definition database is currently committed here.
 
-The original ClamAV logo in Sources/ClamAVMac/Resources is reproduced unchanged from Cisco’s official ClamAV website. ClamAV is a Cisco trademark; no endorsement is implied. See docs/design-reference.md for the exact source, SHA-256 and website content attribution/license link.
+Bivalva uses its own shell artwork. ClamAV is a Cisco trademark.
