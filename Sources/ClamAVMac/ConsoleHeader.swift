@@ -29,12 +29,8 @@ struct ConsoleView: View {
                 pageContent
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(ClamTheme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 24))
-            .padding(.top, 4).padding(.bottom, 9).padding(.trailing, 9)
-            .padding(.leading, sidebarVisible ? 0 : 9)
         }
-        .background(ClamWindowBackdrop().ignoresSafeArea())
+        .background(ClamTheme.surface.ignoresSafeArea())
         .background(ClamWindowChrome(appearance: appearance).frame(width: 0, height: 0))
         .foregroundStyle(ClamTheme.ink).font(.system(size: 13)).tint(ClamTheme.red)
         .toolbarBackground(.hidden, for: .windowToolbar)
@@ -186,7 +182,7 @@ struct OverviewView: View {
                         metric("App findings", value: loading ? nil : state.findings.count.formatted(), symbol: "doc.text.magnifyingglass")
                         metric("Managed vault", value: loading ? nil : state.quarantine.count.formatted(), symbol: "archivebox")
                     }
-                    ClamPanel(padding: 24, radius: 15) {
+                    ClamPanel(padding: 24) {
                         VStack(alignment: .leading, spacing: 20) {
                             HStack {
                                 ClamSectionHeading(title: "Recent app scans", detail: "Host logs are shown separately in Host History")

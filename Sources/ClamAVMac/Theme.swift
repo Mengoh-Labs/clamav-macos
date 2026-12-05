@@ -71,13 +71,9 @@ struct ClamActionStyle: ButtonStyle {
 
 struct ClamPanel<Content: View>: View {
     var padding: CGFloat = 20
-    var radius: CGFloat = 12
     @ViewBuilder var content: Content
-    @Environment(\.colorSchemeContrast) private var contrast
     var body: some View {
         content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
-            .background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: radius))
-            .overlay { if contrast == .increased { RoundedRectangle(cornerRadius: radius).stroke(ClamTheme.ink.opacity(0.45)).allowsHitTesting(false) } }
     }
 }
 
@@ -176,12 +172,4 @@ struct ClamWindowChrome: NSViewRepresentable {
             window.backgroundColor = .clear
         }
     }
-}
-
-struct ClamWindowBackdrop: NSViewRepresentable {
-    func makeNSView(context: Context) -> NSVisualEffectView {
-        let view = NSVisualEffectView(); view.material = .underWindowBackground; view.blendingMode = .behindWindow; view.state = .followsWindowActiveState
-        return view
-    }
-    func updateNSView(_ view: NSVisualEffectView, context: Context) { }
 }

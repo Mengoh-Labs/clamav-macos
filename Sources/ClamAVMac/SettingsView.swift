@@ -20,13 +20,13 @@ struct SettingsView: View {
                 sectionPicker.pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false)
                 sectionPicker.pickerStyle(.menu).frame(maxWidth: .infinity, alignment: .leading)
             }.labelsHidden().controlSize(.large).padding(6)
-                .modifier(ClamNavigationMaterial()).frame(maxWidth: 720)
+                .frame(maxWidth: 720)
             Form {
                 switch section {
-                case "Detection": detection
-                case "Exclusions": exclusions
-                case "Schedule": schedule
-                default: general
+                case "Detection": detection.listRowBackground(Color.clear)
+                case "Exclusions": exclusions.listRowBackground(Color.clear)
+                case "Schedule": schedule.listRowBackground(Color.clear)
+                default: general.listRowBackground(Color.clear)
                 }
             }.formStyle(.grouped).toggleStyle(.switch).scrollContentBackground(.hidden).frame(maxWidth: 800, maxHeight: .infinity)
             ViewThatFits(in: .horizontal) {
@@ -39,7 +39,7 @@ struct SettingsView: View {
                     if hasChanges { Text("Unsaved changes").font(.system(size: 11)).foregroundStyle(ClamTheme.muted) }
                 }
             }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
-                .background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 12)).frame(maxWidth: 800)
+                .frame(maxWidth: 800)
         }.padding(.horizontal, 20).padding(.bottom, 12).frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { draft = state.settings }
         .onChange(of: state.settings) { oldValue, newValue in if draft == oldValue { draft = newValue } }
