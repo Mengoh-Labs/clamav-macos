@@ -180,3 +180,18 @@ func hostHistoryReadOnlyBenchmark() throws {
     #expect(history.events.allSatisfy { $0.scanDate == "Unrecorded" })
     #expect(HostHistory.load(configuration: fixture.configuration).events == history.events)
 }
+
+@Test func concurrentHostHistoryLoadsShareOneConsistentCache() async throws {
+    let fixture = try HistoryFixture(); defer { fixture.cleanup() }
+    try fixture.write("Scan started: concurrent\n" + String(repeating: "/repeat: Win.Test FOUND\n", count: 1000))
+    let configuration = fixture.configuration
+    let results = await withTaskGroup(of: HostHistory.self) { group in
+        for _ in 0..<3 { group.addTask(priority: .utility) { HostHistory.load(configuration: configuration) } }
+        var values: [HostHistory] = []
+        for await value in group { values.append(value) }
+        return values
+    }
+    #expect(results.count == 3)
+    #expect(results.allSatisfy { $0.events.count == 1000 && $0.issues.isEmpty })
+    #expect(results.dropFirst().allSatisfy { $0.events == results.first?.events })
+}

@@ -113,7 +113,7 @@ private final class HostHistoryLoader {
             return loadSources(persist: false)
         }
         defer { flock(lock, LOCK_UN); Darwin.close(lock) }
-        let deadline = Date().addingTimeInterval(10)
+        let deadline = Date().addingTimeInterval(60)
         while flock(lock, LOCK_EX | LOCK_NB) != 0 {
             if Date() >= deadline {
                 readCache()
