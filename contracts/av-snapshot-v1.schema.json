@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/Mengoh-Labs/clamav-macos/blob/main/contracts/av-snapshot-v1.schema.json",
+  "title": "ClamAV for Mac snapshot v1",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "engine": {
+      "$ref": "#/$defs/engine"
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    },
+    "scans": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scan"
+      }
+    },
+    "quarantine": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/quarantine"
+      }
+    },
+    "schedulerStatus": {
+      "type": "string"
+    },
+    "definitionUpdateStatus": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "engine",
+    "settings",
+    "scans",
+    "quarantine"
+  ],
+  "$defs": {
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "available": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "string"
+        },
+        "signatureStatus": {
+          "type": "string"
+        },
+        "realTimeStatus": {
+          "type": "string"
+        },
+        "policyManaged": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "available",
+        "version",
+        "signatureStatus",
+        "realTimeStatus"
+      ]
+    },
+    "exclusion": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "path": {
+          "type": "string"
+        },
+        "isDirectory": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "isDirectory"
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "exclusions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/exclusion"
+          }
+        },
+        "detectPUA": {
+          "type": "boolean"
+        },
+        "alertEncryptedArchives": {
+          "type": "boolean"
+        },
+        "alertBrokenExecutables": {
+          "type": "boolean"
+        },
+        "scheduleEnabled": {
+          "type": "boolean"
+        },
+        "scheduleHour": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 23
+        },
+        "automaticUpdatesEnabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "exclusions",
+        "detectPUA",
+        "alertEncryptedArchives",
+        "alertBrokenExecutables",
+        "scheduleEnabled",
+        "scheduleHour"
+      ]
+    },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "path": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "malware",
+            "potentiallyUnwanted",
+            "heuristic",
+            "testSignature"
+          ]
+        },
+        "detectedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "path",
+        "signature",
+        "kind",
+        "detectedAt"
+      ]
+    },
+    "quarantine": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "originalPath": {
+          "type": "string"
+        },
+        "signature": {
+          "type": "string"
+        },
+        "quarantinedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "id",
+        "originalPath",
+        "signature",
+        "quarantinedAt",
+        "sha256"
+      ]
+    },
+    "scan": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "kind": {
+          "enum": [
+            "quick",
+            "full",
+            "custom"
+          ]
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "state": {
+          "enum": [
+            "queued",
+            "running",
+            "completed",
+            "cancelled",
+            "failed"
+          ]
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "finishedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "scannedFiles": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "findings": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/finding"
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "trigger": {
+          "enum": [
+            "manual",
+            "scheduled",
+            "realTime"
+          ]
+        },
+        "skippedEntries": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Encountered skipped entries or subtree roots, not an estimate of descendant files. Absent for legacy records with unknown skip counts."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "paths",
+        "state",
+        "startedAt",
+        "scannedFiles",
+        "findings",
+        "errors"
+      ]
+    }
+  }
+}

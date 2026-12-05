@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "deploymentTarget": "15.0",
+  "engine": {
+    "repository": "https://github.com/Mengoh-Labs/clamav",
+    "commit": "db0b0452e3effc35e283c33ac26ee894bf6b0e49",
+    "license": "GPL-2.0-only",
+    "tree": "da1142aab88415caee2cc10d3f44b1d68154b833"
+  },
+  "dependencies": [
+    {
+      "name": "openssl",
+      "version": "3.5.10",
+      "url": "https://github.com/openssl/openssl/releases/download/openssl-3.5.10/openssl-3.5.10.tar.gz",
+      "sha256": "809c73022dfbda5dc7c6c6908cb838d59cbbace61c02f4e6b5cbf0b3c456ca03",
+      "license": "Apache-2.0",
+      "licenseFiles": [
+        "LICENSE.txt",
+        "NOTICE.md"
+      ],
+      "metadata": "https://formulae.brew.sh/api/formula/openssl@3.json",
+      "formulaRevision": "e2ec9192a6d5cfdf496e5ca0a577c323603e9c87"
+    },
+    {
+      "name": "pcre2",
+      "version": "10.49",
+      "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.49/pcre2-10.49.tar.bz2",
+      "sha256": "53c156e1ba416a20da8e65395daa132da0d80e76910424caca3fcdae7831d384",
+      "license": "BSD-3-Clause",
+      "licenseFiles": [
+        "LICENCE",
+        "COPYING",
+        "AUTHORS"
+      ],
+      "metadata": "https://formulae.brew.sh/api/formula/pcre2.json",
+      "formulaRevision": "568943b08fdfd6c7a777fd04f1bc0646996b473f"
+    },
+    {
+      "name": "json-c",
+      "version": "0.19",
+      "url": "https://s3.amazonaws.com/json-c_releases/releases/json-c-0.19.tar.gz",
+      "sha256": "37ad0249902e301bd9052bf712e511fcc6acff4ecaad4b5900aad9ce564e26de",
+      "license": "MIT",
+      "licenseFiles": [
+        "COPYING"
+      ],
+      "metadata": "https://formulae.brew.sh/api/formula/json-c.json"
+    }
+  ]
+}
