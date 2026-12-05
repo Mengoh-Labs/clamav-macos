@@ -4,14 +4,15 @@ import SwiftUI
 enum ClamTheme {
     static let red = Color(hex: 0xB83033)
     static let deepRed = Color(hex: 0xB92229)
-    static let accent = Color(hex: 0xEF3E42)
+    static let logoRed = Color(hex: 0xE8544B) // Most frequent opaque red in the unchanged official PNG.
+    static let accent = logoRed
     static let blue = Color(hex: 0x5B98CE)
     static let canvas = adaptive(light: 0xEFEFF0, dark: 0x161719)
     static let surface = adaptive(light: 0xFFFFFF, dark: 0x202126)
     static let panel = adaptive(light: 0xF5F5F5, dark: 0x18191D)
     static let inset = adaptive(light: 0xECEDEF, dark: 0x141519)
-    static let ink = adaptive(light: 0x222222, dark: 0xEEEEF0)
-    static let muted = adaptive(light: 0x66666B, dark: 0xA0A1A9)
+    static let ink = Color(nsColor: .labelColor)
+    static let muted = Color(nsColor: .secondaryLabelColor)
     static var hairline: Color { ink.opacity(0.08) }
     static func heading(_ size: CGFloat = 37) -> Font { .system(size: size, weight: .regular, design: .serif) }
     private static func adaptive(light: UInt32, dark: UInt32) -> Color {
@@ -32,8 +33,9 @@ enum ClamAppearance {
 
 struct ClamNavigationMaterial: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
     @ViewBuilder func body(content: Content) -> some View {
-        if reduceTransparency { content.background(ClamTheme.canvas, in: RoundedRectangle(cornerRadius: 20)) }
+        if reduceTransparency || contrast == .increased { content.background(ClamTheme.canvas, in: RoundedRectangle(cornerRadius: 20)) }
         else if #available(macOS 26.0, *) { content.glassEffect(.regular, in: RoundedRectangle(cornerRadius: 20)) }
         else { content.background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20)) }
     }
@@ -71,7 +73,12 @@ struct ClamPanel<Content: View>: View {
     var padding: CGFloat = 20
     var radius: CGFloat = 12
     @ViewBuilder var content: Content
-    var body: some View { content.padding(padding).frame(maxWidth: .infinity, alignment: .leading).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: radius)) }
+    @Environment(\.colorSchemeContrast) private var contrast
+    var body: some View {
+        content.padding(padding).frame(maxWidth: .infinity, alignment: .leading)
+            .background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: radius))
+            .overlay { if contrast == .increased { RoundedRectangle(cornerRadius: radius).stroke(ClamTheme.ink.opacity(0.45)).allowsHitTesting(false) } }
+    }
 }
 
 struct ClamSectionHeading: View {

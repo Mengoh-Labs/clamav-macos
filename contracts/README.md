@@ -7,3 +7,20 @@ A completed scan is an execution outcome, not a claim that unsupported formats o
 Breaking changes require a new contract version. Additive optional fields require matching consumer updates and compatibility tests. Authenticated service IPC uses a separately versioned envelope and validates method, payload and peer before dispatch.
 
 `scan.skippedEntries` is optional and additive. It counts encountered exclusions, symbolic links, special files, duplicate directory aliases and skipped subtree roots; it does not estimate files beneath a skipped directory. An absent field means the count was not recorded (legacy), rather than zero. A scan with skipped entries has partial scope even when its inspected files complete. Archive/file size limits are coverage errors, never malware findings.
+
+Signature exceptions are an additive optional settings field, signatureExceptions.
+An absent field decodes as no exceptions for legacy state/snapshots. Each entry
+has version: 1, a stable UUID id and one exact, case-sensitive canonical
+database signature. Unsupported entry versions, duplicate names/IDs, more
+than 1000 entries and unsafe signature syntax are rejected. The display-only
+.UNOFFICIAL suffix is removed before storing/applying a name. Runtime
+Heuristics.* alerts are not database entries and cannot be ignored this way.
+No wildcard, family, path or hash-based ignores are accepted.
+
+Only the owned engine applies these entries, via its private
+mengoh-signature-exceptions.ign2 database. Signature changes restart the owned
+child; failed changes restore the previous database/policy before settings are
+reported saved. External-engine changes are rejected. Ignore-list files alone
+never count as installed detection databases. This adds no IPC operation or
+breaking envelope change; the settings model and snapshot v1 schema evolve
+together under the existing additive-field compatibility rule.

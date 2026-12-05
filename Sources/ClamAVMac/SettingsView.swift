@@ -9,14 +9,17 @@ struct SettingsView: View {
     @State private var draft = AVSettings()
     @State private var exclusionPath = ""
     @State private var exclusionIsDirectory = true
+    @State private var signatureName = ""
+    @State private var signatureError: String?
     private var policyManaged: Bool { state.engine.policyManaged == true }
     private var hasChanges: Bool { draft != state.settings }
 
     var body: some View {
         VStack(spacing: 12) {
-            Picker("Settings section", selection: $section) {
-                Text("General").tag("General"); Text("Detection").tag("Detection"); Text("Exclusions").tag("Exclusions"); Text("Schedule").tag("Schedule")
-            }.pickerStyle(.segmented).labelsHidden().controlSize(.large).padding(6)
+            ViewThatFits(in: .horizontal) {
+                sectionPicker.pickerStyle(.segmented).fixedSize(horizontal: true, vertical: false)
+                sectionPicker.pickerStyle(.menu).frame(maxWidth: .infinity, alignment: .leading)
+            }.labelsHidden().controlSize(.large).padding(6)
                 .modifier(ClamNavigationMaterial()).frame(maxWidth: 720)
             Form {
                 switch section {
@@ -26,15 +29,35 @@ struct SettingsView: View {
                 default: general
                 }
             }.formStyle(.grouped).toggleStyle(.switch).scrollContentBackground(.hidden).frame(maxWidth: 800, maxHeight: .infinity)
-            HStack(spacing: 10) {
-                Button(state.isMutating ? "Saving…" : "Save Settings") { state.saveSettings(draft) }.buttonStyle(ClamActionStyle()).disabled(!hasChanges || state.isMutating)
-                Button("Discard Changes") { draft = state.settings }.buttonStyle(ClamActionStyle(primary: false)).disabled(!hasChanges || state.isMutating)
-                Spacer(minLength: 0)
-                if hasChanges { Text("Unsaved changes").font(.system(size: 11)).foregroundStyle(ClamTheme.muted) }
-            }.padding(16).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 12)).frame(maxWidth: 800)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) {
+                    saveActions
+                    if hasChanges { Text("Unsaved changes").font(.system(size: 11)).foregroundStyle(ClamTheme.muted) }
+                }.fixedSize(horizontal: true, vertical: false)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) { saveActions; Spacer(minLength: 0) }
+                    if hasChanges { Text("Unsaved changes").font(.system(size: 11)).foregroundStyle(ClamTheme.muted) }
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(16)
+                .background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 12)).frame(maxWidth: 800)
         }.padding(.horizontal, 20).padding(.bottom, 12).frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { draft = state.settings }
         .onChange(of: state.settings) { oldValue, newValue in if draft == oldValue { draft = newValue } }
+    }
+
+    private var sectionPicker: some View {
+        Picker("Settings section", selection: $section) {
+            Text("General").tag("General")
+            Text("Detection").tag("Detection")
+            Text("Exclusions").tag("Exclusions")
+            Text("Schedule").tag("Schedule")
+        }
+    }
+    @ViewBuilder private var saveActions: some View {
+        Button(state.isMutating ? "Saving…" : "Save Settings") { state.saveSettings(draft) }
+            .buttonStyle(ClamActionStyle()).disabled(!hasChanges || state.isMutating)
+        Button("Discard Changes") { draft = state.settings; signatureError = nil }
+            .buttonStyle(ClamActionStyle(primary: false)).disabled(!hasChanges || state.isMutating)
     }
 
     @ViewBuilder private var general: some View {
@@ -96,6 +119,35 @@ struct SettingsView: View {
             ViewThatFits(in: .horizontal) { HStack { exclusionControls }; VStack(alignment: .leading) { exclusionControls } }
             Text("Exclusions reduce scan coverage. Use the narrowest path needed, then save your changes.").font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
         }
+        Section("Signature exceptions") {
+            Text("An exception disables that exact database signature for every scanned file. Runtime heuristic alerts are controlled under Detection.")
+                .font(.system(size: 12)).lineSpacing(3).foregroundStyle(ClamTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if draft.effectiveSignatureExceptions.isEmpty {
+                Text("No signature exceptions").font(.system(size: 12)).foregroundStyle(ClamTheme.muted)
+            }
+            ForEach(draft.effectiveSignatureExceptions) { exception in
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "checkmark.shield").foregroundStyle(ClamTheme.muted)
+                    Text(exception.signature).font(.system(size: 11, design: .monospaced))
+                        .textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button(role: .destructive) {
+                        draft.signatureExceptions = draft.effectiveSignatureExceptions.filter { $0.id != exception.id }
+                    } label: { Image(systemName: "minus.circle") }
+                    .buttonStyle(.borderless).disabled(!policyManaged || state.isMutating)
+                    .accessibilityLabel("Remove signature exception for \(exception.signature)")
+                }.padding(.vertical, 4)
+            }
+            ViewThatFits(in: .horizontal) {
+                HStack { signatureField; signatureAddButton }
+                VStack(alignment: .leading, spacing: 8) { signatureField; signatureAddButton }
+            }.disabled(!policyManaged || state.isMutating)
+            if let signatureError { Text(signatureError).font(.system(size: 11)).foregroundStyle(.red) }
+            Text(policyManaged ? "Use the complete signature name, then save to reload the owned engine. The displayed .UNOFFICIAL suffix is removed automatically." : "Signature exceptions require the owned ClamAV engine.")
+                .font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
     @ViewBuilder private var schedule: some View {
         Section("Daily quick scan") {
@@ -108,6 +160,28 @@ struct SettingsView: View {
             Text("Runs while you are logged in, even when the console is closed. This Mac must be awake; missed start times are checked when the service resumes. Inaccessible paths remain visible in coverage errors.").font(.system(size: 11)).lineSpacing(3).foregroundStyle(ClamTheme.muted)
         }
     }
+    private var signatureField: some View {
+        TextField("Exact signature", text: $signatureName, prompt: Text("PUA.Win.Trojan.Xored-1"))
+            .accessibilityLabel("New exact signature exception")
+            .onSubmit { addSignatureException() }
+    }
+    private var signatureAddButton: some View {
+        Button("Add Signature") { addSignatureException() }.disabled(signatureName.isEmpty)
+    }
+    private func addSignatureException() {
+        guard policyManaged, !state.isMutating else { return }
+        do {
+            let canonical = try SignatureException.canonicalName(signatureName)
+            guard !draft.effectiveSignatureExceptions.contains(where: { $0.signature == canonical }) else {
+                signatureError = "This exact signature exception is already present."
+                return
+            }
+            draft.signatureExceptions = draft.effectiveSignatureExceptions + [SignatureException(signature: canonical)]
+            signatureName = ""
+            signatureError = nil
+        } catch { signatureError = error.localizedDescription }
+    }
+
     @ViewBuilder private var exclusionControls: some View {
         Toggle("Directory", isOn: $exclusionIsDirectory).toggleStyle(.checkbox)
         Button("Add Path") { addExclusion() }.disabled(!exclusionPath.hasPrefix("/"))

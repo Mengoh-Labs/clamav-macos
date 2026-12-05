@@ -10,5 +10,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: swift --version
+      - run: /usr/bin/python3 -c "import socket"
       - run: swift test
       - run: CONFIGURATION=debug scripts/build-app.sh

@@ -100,6 +100,8 @@ actor ManagedEngine {
     }
     private func writeConfiguration(_ settings: AVSettings) throws {
         try prepareDirectories()
+        try SignatureExceptionDatabase.validateDestination(in: definitions)
+        try SignatureExceptionDatabase.write(settings: settings, in: definitions)
         for (url, text) in [(daemonConfig, try Self.daemonConfiguration(directory: directory, settings: settings, socketPath: socketPath)), (updaterConfig, try Self.updaterConfiguration(directory: directory))] {
             if FileManager.default.fileExists(atPath: url.path) { try PathPolicy.noSymlinks(url.path) }
             try Data(text.utf8).write(to: url, options: .atomic)
@@ -151,7 +153,7 @@ actor ManagedEngine {
             throw AntivirusError.unsafePath("Owned definition directory is no longer private.")
         }
         let files = try FileManager.default.contentsOfDirectory(at: definitions, includingPropertiesForKeys: nil)
-        let extensions: Set<String> = ["cvd", "cld", "ndb", "hdb", "ldb", "ign2"]
+        let extensions: Set<String> = ["cvd", "cld", "ndb", "hdb", "ldb"]
         var present = false
         for url in files {
             let name = url.lastPathComponent
@@ -305,14 +307,17 @@ actor ManagedEngine {
         throw AntivirusError.unavailable("Owned daemon startup timed out: " + process.tail)
     }
     static func sameDetectionPolicy(_ lhs: AVSettings, _ rhs: AVSettings) -> Bool {
-        lhs.detectPUA == rhs.detectPUA && lhs.alertEncryptedArchives == rhs.alertEncryptedArchives && lhs.alertBrokenExecutables == rhs.alertBrokenExecutables
+        lhs.detectPUA == rhs.detectPUA && lhs.alertEncryptedArchives == rhs.alertEncryptedArchives && lhs.alertBrokenExecutables == rhs.alertBrokenExecutables && lhs.sameSignaturePolicy(as: rhs)
     }
-    func apply(settings next: AVSettings) async throws {
+    func apply(settings requested: AVSettings) async throws {
+        let next = try requested.validatedSignaturePolicy()
         guard !operation else { throw AntivirusError.busy }
         operation = true
         defer { operation = false }
         let epoch = generation
         let previous = settings, wasRunning = child?.isRunning == true && statusValue.available
+        try prepareDirectories()
+        try SignatureExceptionDatabase.validateDestination(in: definitions)
         if !wasRunning { try writeConfiguration(next); settings = next; return }
         if Self.sameDetectionPolicy(previous, next) { settings = next; return }
         statusValue.available = false

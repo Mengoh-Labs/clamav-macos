@@ -10,6 +10,7 @@ struct ConsoleView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedPage: Page?
     @State private var hostHistory: HostHistory?
+    @State private var historySelection: UUID?
     @State private var sidebarHeight: CGFloat = 800
     private var compactSidebar: Bool { sidebarHeight < 560 }
     private var page: Page { state.selectedPage ?? .overview }
@@ -61,6 +62,10 @@ struct ConsoleView: View {
         .onChange(of: state.selectedPage) { _, newPage in if focusedPage != newPage { focusedPage = nil } }
     }
 
+    private func reloadHostHistory() {
+        Task { hostHistory = await Task.detached(priority: .utility) { HostHistory.load() }.value }
+    }
+
     private var sidebar: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 7) {
@@ -98,8 +103,8 @@ struct ConsoleView: View {
                 Label("Open history folder", systemImage: "folder").font(.system(size: 12)).foregroundStyle(ClamTheme.muted)
                     .padding(.horizontal, 12).padding(.vertical, 11)
             }.buttonStyle(ClamPressStyle())
-            Text(buildLabel).font(.system(size: 8, weight: .medium)).tracking(1.3)
-                .foregroundStyle(ClamTheme.muted.opacity(0.65)).padding(.horizontal, 12).padding(.top, compactSidebar ? 8 : 14).padding(.bottom, compactSidebar ? 10 : 20)
+            Text(buildLabel).font(.system(size: 10, weight: .medium)).tracking(0.6)
+                .foregroundStyle(ClamTheme.muted).padding(.horizontal, 12).padding(.top, compactSidebar ? 8 : 14).padding(.bottom, compactSidebar ? 10 : 20)
         }.padding(.horizontal, 12)
     }
     private func navigation(_ item: Page) -> some View {
@@ -145,11 +150,11 @@ struct ConsoleView: View {
     }
     @ViewBuilder private var pageContent: some View {
         switch page {
-        case .overview: OverviewView(state: state)
+        case .overview: OverviewView(state: state, onOpenScan: { scan in historySelection = scan.id; state.selectedPage = .history })
         case .scan: ScanView(state: state)
-        case .detections: HostHistorySection(moved: false, history: hostHistory) { DetectionsView(state: state) }
-        case .quarantine: HostHistorySection(moved: true, history: hostHistory) { QuarantineView(state: state) }
-        case .history: HistoryView(state: state)
+        case .detections: HostHistorySection(moved: false, history: hostHistory, state: state, onRefresh: reloadHostHistory) { DetectionsView(state: state) }
+        case .quarantine: HostHistorySection(moved: true, history: hostHistory, state: state, onRefresh: reloadHostHistory) { QuarantineView(state: state) }
+        case .history: HistoryView(state: state, initialSelection: historySelection)
         case .settings: SettingsView(state: state)
         }
     }
@@ -170,20 +175,21 @@ struct MessageBanner: View {
 
 struct OverviewView: View {
     @Bindable var state: AppState
+    var onOpenScan: ((ScanRecord) -> Void)? = nil
     private var loading: Bool { state.engine.version.hasPrefix("Checking engine") }
     var body: some View {
         GeometryReader { geometry in
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: geometry.size.width >= 560 ? 3 : 1), spacing: 14) {
-                        metric("Retained scans", value: loading ? nil : state.scans.count.formatted(), symbol: "clock.arrow.circlepath")
-                        metric("Finding records", value: loading ? nil : state.findings.count.formatted(), symbol: "doc.text.magnifyingglass")
-                        metric("Quarantined files", value: loading ? nil : state.quarantine.count.formatted(), symbol: "archivebox")
+                        metric("App scans", value: loading ? nil : state.scans.count.formatted(), symbol: "clock.arrow.circlepath")
+                        metric("App findings", value: loading ? nil : state.findings.count.formatted(), symbol: "doc.text.magnifyingglass")
+                        metric("Managed vault", value: loading ? nil : state.quarantine.count.formatted(), symbol: "archivebox")
                     }
                     ClamPanel(padding: 24, radius: 15) {
                         VStack(alignment: .leading, spacing: 20) {
                             HStack {
-                                ClamSectionHeading(title: "Recent scans", detail: "Coverage and findings from your retained history")
+                                ClamSectionHeading(title: "Recent app scans", detail: "Host logs are shown separately in Host History")
                                 Spacer()
                                 Button("View all") { state.selectedPage = .history }.buttonStyle(ClamPressStyle()).font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
                             }
@@ -192,7 +198,7 @@ struct OverviewView: View {
                             } else if state.scans.isEmpty {
                                 ClamEmptyState(title: "Your first scan starts here.", detail: "Choose files or run a quick scan. Results will record the files inspected, findings, and any coverage errors.", symbol: "doc.text.magnifyingglass").frame(minHeight: 130)
                             } else {
-                                RecentScansTable(records: Array(state.scans.prefix(5))).frame(height: 215)
+                                RecentScansTable(records: Array(state.scans.prefix(5)), onSelect: { scan in if let onOpenScan { onOpenScan(scan) } else { state.selectedPage = .history } }).frame(height: 215)
                             }
                             ViewThatFits(in: .horizontal) {
                                 HStack(spacing: 8) { scanActions }
@@ -217,7 +223,7 @@ struct OverviewView: View {
                         Image(systemName: "shield.slash").foregroundStyle(ClamTheme.muted)
                         Text("Real-time protection is unavailable in this development build. Files are inspected by manual and scheduled scans.").font(.system(size: 12)).foregroundStyle(ClamTheme.muted)
                     }
-                    Text("Counts reflect retained history; repeated scans may record the same finding. This build runs with your account’s permissions. Full-disk scans may need Full Disk Access in System Settings.")
+                    Text("App counts exclude host logs. Repeated app scans may record the same finding. This build runs with your account’s permissions. Full-disk scans may need Full Disk Access in System Settings.")
                         .font(.system(size: 11)).lineSpacing(4).foregroundStyle(ClamTheme.muted)
                 }.padding(.horizontal, 32).padding(.bottom, 32)
             }

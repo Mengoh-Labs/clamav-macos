@@ -14,7 +14,7 @@ struct WideTable<Content: View>: View {
     }
 }
 
-private struct RecordToolbar<Actions: View>: View {
+struct RecordToolbar<Actions: View>: View {
     let title: String
     let count: Int?
     @Binding var search: String
@@ -33,9 +33,11 @@ private struct RecordToolbar<Actions: View>: View {
 
 struct RecentScansTable: View {
     let records: [ScanRecord]
+    var onSelect: ((ScanRecord) -> Void)? = nil
+    @State private var selection: UUID?
     var body: some View {
         WideTable(minimumWidth: 780) {
-            Table(records) {
+            Table(records, selection: $selection) {
                 TableColumn("Started") { Text($0.startedAt, format: .dateTime.month().day().hour().minute()).padding(.vertical, 7) }.width(145)
                 TableColumn("Scan") { Text($0.kind.rawValue.capitalized) }.width(80)
                 TableColumn("Status") { Text($0.state.rawValue.capitalized) }.width(100)
@@ -45,6 +47,8 @@ struct RecentScansTable: View {
                 TableColumn("Requested paths") { Text($0.paths.joined(separator: ", ")).help($0.paths.joined(separator: "\n")) }.width(min: 220, ideal: 300)
             }.tableStyle(.inset(alternatesRowBackgrounds: true)).accessibilityLabel("Recent scan records")
         }.clipShape(RoundedRectangle(cornerRadius: 8))
+        .onChange(of: selection) { _, id in if let record = records.first(where: { $0.id == id }) { onSelect?(record) } }
+        .accessibilityHint("Select a scan to view its history details")
     }
 }
 
@@ -78,18 +82,15 @@ struct DetectionsView: View {
                     }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 15)).clipShape(RoundedRectangle(cornerRadius: 15))
-            if let finding = selected {
-                ClamPanel {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(finding.signature).font(.system(size: 13, weight: .semibold))
-                        Text(finding.path).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
-                        Text("\(finding.kind.displayName) · \(finding.detectedAt.formatted())").font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
-                        Text("Recorded findings remain in history after quarantine or restoration.").font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
-                    }
-                }
-            }
         }.padding(.horizontal, 32).padding(.bottom, 32)
         .onChange(of: search) { _, _ in selection = nil }
+        .inspector(isPresented: Binding(get: { selected != nil }, set: { if !$0 { selection = nil } })) {
+            if let finding = selected {
+                FileDetailsView(evidence: .finding(finding), onClose: { selection = nil },
+                                onAddException: { addExactFileException(finding.path, state: state) }, actionsEnabled: !state.isMutating)
+                    .id(finding.id)
+            }
+        }
         .alert("Quarantine this file?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { finding in
             Button("Cancel", role: .cancel) { pending = nil }
             Button("Quarantine", role: .destructive) { state.quarantineFinding(finding); pending = nil }
@@ -110,7 +111,7 @@ struct QuarantineView: View {
         VStack(spacing: 14) {
             VStack(spacing: 0) {
                 RecordToolbar(title: "Isolated files", count: loading ? nil : filtered.count, search: $search, prompt: "Search signature, path, or hash") {
-                    Button("Restore…", systemImage: "arrow.uturn.backward") { deleting = false; pending = selected }.buttonStyle(ClamActionStyle(primary: false)).disabled(selected == nil || state.isMutating)
+                    Button("Release…", systemImage: "arrow.uturn.backward") { deleting = false; pending = selected }.buttonStyle(ClamActionStyle(primary: false)).disabled(selected == nil || state.isMutating)
                     Button("Delete…", systemImage: "trash", role: .destructive) { deleting = true; pending = selected }.buttonStyle(ClamActionStyle(primary: false)).disabled(selected == nil || state.isMutating)
                 }
                 if loading {
@@ -128,26 +129,26 @@ struct QuarantineView: View {
                     }
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 15)).clipShape(RoundedRectangle(cornerRadius: 15))
-            if let item = selected {
-                ClamPanel {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(item.originalPath).font(.system(size: 11, design: .monospaced)).textSelection(.enabled)
-                        Text("SHA-256: \(item.sha256)").font(.system(size: 11, design: .monospaced)).foregroundStyle(ClamTheme.muted).textSelection(.enabled)
-                        Text("Restore returns the file to its original path. Changed files and existing destinations are refused.").font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
-                    }
-                }
-            }
         }.padding(.horizontal, 32).padding(.bottom, 32)
         .onChange(of: search) { _, _ in selection = nil }
-        .alert(deleting ? "Permanently delete this file?" : "Restore this file?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { item in
+        .inspector(isPresented: Binding(get: { selected != nil }, set: { if !$0 { selection = nil } })) {
+            if let item = selected {
+                FileDetailsView(evidence: .quarantine(item), onClose: { selection = nil },
+                                onRelease: { deleting = false; pending = item },
+                                onAddException: { addExactFileException(item.originalPath, state: state) }, actionsEnabled: !state.isMutating)
+                    .id(item.id)
+            }
+        }
+        .alert(deleting ? "Permanently delete this file?" : "Release this file?", isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), presenting: pending) { item in
             Button("Cancel", role: .cancel) { pending = nil }
-            Button(deleting ? "Delete Permanently" : "Restore", role: .destructive) { if deleting { state.deleteItem(item) } else { state.restoreItem(item) }; pending = nil }
-        } message: { item in Text(deleting ? "This permanently removes the quarantined copy of \(item.originalPath). This cannot be undone." : "Restore \(item.originalPath)? It may contain malware. Existing files will not be overwritten.") }
+            Button(deleting ? "Delete Permanently" : "Release", role: .destructive) { if deleting { state.deleteItem(item) } else { state.restoreItem(item) }; pending = nil }
+        } message: { item in Text(deleting ? "This permanently removes the quarantined copy of \(item.originalPath). This cannot be undone." : FileEvidence.quarantine(item).releaseSummary) }
     }
 }
 
 struct HistoryView: View {
     @Bindable var state: AppState
+    var initialSelection: UUID? = nil
     @State private var search = ""
     @State private var selection: UUID?
     private var loading: Bool { state.engine.version.hasPrefix("Checking engine") }
@@ -176,8 +177,17 @@ struct HistoryView: View {
                     }.frame(minHeight: 120)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 15)).clipShape(RoundedRectangle(cornerRadius: 15))
-            if let scan = filtered.first(where: { $0.id == selection }) { ScrollView { ScanDetail(scan: scan) }.frame(maxHeight: 230) }
         }.padding(.horizontal, 32).padding(.bottom, 32)
         .onChange(of: search) { _, _ in selection = nil }
+        .onAppear { if let initialSelection { selection = initialSelection } }
+        .inspector(isPresented: Binding(get: { filtered.contains { $0.id == selection } }, set: { if !$0 { selection = nil } })) {
+            if let scan = filtered.first(where: { $0.id == selection }) {
+                VStack(spacing: 0) {
+                    HStack { Text("Scan details").font(.headline); Spacer(); Button { selection = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).frame(width: 28, height: 28).accessibilityLabel("Close scan details") }.padding(16)
+                    Divider()
+                    ScrollView { ScanDetail(scan: scan).padding(16) }
+                }.inspectorColumnWidth(min: 280, ideal: 370, max: 620).onExitCommand { selection = nil }
+            }
+        }
     }
 }

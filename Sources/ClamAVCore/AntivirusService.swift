@@ -185,8 +185,12 @@ public actor AntivirusService {
         try data.write(to: file, options: [.atomic])
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
-    public func saveSettings(_ settings: AVSettings) async throws {
+    public func saveSettings(_ requested: AVSettings) async throws {
         try requireOperationalStorage()
+        let settings = try requested.validatedSignaturePolicy()
+        guard managedEngine != nil || state.settings.sameSignaturePolicy(as: settings) else {
+            throw AntivirusError.unavailable("Signature exceptions require the owned ClamAV engine; an external daemon is not modified.")
+        }
         guard (0...23).contains(settings.scheduleHour), settings.exclusions.count <= 1_000 else { throw AntivirusError.invalidState("Invalid schedule hour or too many exclusions.") }
         for exclusion in settings.exclusions {
             guard exclusion.path.hasPrefix("/"), !exclusion.path.utf8.contains(0) else { throw AntivirusError.unsafePath("Exclusions require absolute paths without NUL.") }

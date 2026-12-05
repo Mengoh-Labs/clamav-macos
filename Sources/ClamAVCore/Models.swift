@@ -51,7 +51,8 @@ public struct AVSettings: Codable, Sendable, Equatable {
     public var scheduleEnabled: Bool
     public var scheduleHour: Int
     public var automaticUpdatesEnabled: Bool?
-    public init(exclusions: [PathExclusion] = [], detectPUA: Bool = false, alertEncryptedArchives: Bool = false, alertBrokenExecutables: Bool = false, scheduleEnabled: Bool = false, scheduleHour: Int = 3, automaticUpdatesEnabled: Bool? = nil) { self.exclusions = exclusions; self.detectPUA = detectPUA; self.alertEncryptedArchives = alertEncryptedArchives; self.alertBrokenExecutables = alertBrokenExecutables; self.scheduleEnabled = scheduleEnabled; self.scheduleHour = scheduleHour; self.automaticUpdatesEnabled = automaticUpdatesEnabled }
+    public var signatureExceptions: [SignatureException]?
+    public init(exclusions: [PathExclusion] = [], detectPUA: Bool = false, alertEncryptedArchives: Bool = false, alertBrokenExecutables: Bool = false, scheduleEnabled: Bool = false, scheduleHour: Int = 3, automaticUpdatesEnabled: Bool? = nil, signatureExceptions: [SignatureException]? = nil) { self.exclusions = exclusions; self.detectPUA = detectPUA; self.alertEncryptedArchives = alertEncryptedArchives; self.alertBrokenExecutables = alertBrokenExecutables; self.scheduleEnabled = scheduleEnabled; self.scheduleHour = scheduleHour; self.automaticUpdatesEnabled = automaticUpdatesEnabled; self.signatureExceptions = signatureExceptions }
 }
 public struct EngineStatus: Codable, Sendable, Equatable {
     public var available: Bool

@@ -39,7 +39,7 @@ struct ScanView: View {
                 } else if !state.engineIsPreparing {
                     ClamPanel(padding: 0) { ClamEmptyState(title: "Choose a place to start.", detail: "Scan results will include inspected files, findings, skipped entries, and coverage errors.", symbol: "doc.text.magnifyingglass") }
                 }
-                Text("A completed scan describes the files inspected, not the safety of the whole Mac. Protected folders may need Full Disk Access. Path exclusions apply to every scan.")
+                Text("Protected folders may require Full Disk Access. Review skipped entries and coverage errors in the scan record.")
                     .font(.system(size: 11)).lineSpacing(4).foregroundStyle(ClamTheme.muted)
             }.padding(.horizontal, 32).padding(.bottom, 32)
         }
@@ -56,7 +56,10 @@ struct ScanView: View {
                 Spacer(minLength: 8)
                 Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(ClamTheme.muted)
             }.padding(20).frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-        }.buttonStyle(ClamPressStyle())
+        }
+        .buttonStyle(ClamPressStyle())
+        .accessibilityLabel(title)
+        .accessibilityHint(detail)
     }
 }
 

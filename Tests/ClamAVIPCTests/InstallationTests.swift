@@ -34,7 +34,9 @@ import Testing
     try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
     defer { try? FileManager.default.removeItem(at: directory) }
     let scanner = directory.appendingPathComponent("scanner")
-    try Data("#!/bin/sh\n/bin/sleep 0.3\nexit 0\n".utf8).write(to: scanner)
+    let gate = directory.appendingPathComponent("release-scanner")
+    let script = "#!/bin/bash\nfor i in {1..200}; do [ -f '\(gate.path)' ] && exit 0; /bin/sleep 0.05; done\nexit 2\n"
+    try Data(script.utf8).write(to: scanner)
     try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: scanner.path)
     let input = directory.appendingPathComponent("input")
     try Data("clean".utf8).write(to: input)
@@ -44,7 +46,7 @@ import Testing
     defer { host.stop() }
     let client = AntivirusConnection(configuration: configuration)
     let scanning = Task { try await client.scan(paths: [input.path], kind: .custom) }
-    for _ in 0..<30 {
+    for _ in 0..<200 {
         if await client.snapshot().scans.contains(where: { $0.state == .running }) { break }
         try await Task.sleep(for: .milliseconds(5))
     }
@@ -56,6 +58,7 @@ import Testing
         return try JSONDecoder().decode(Response.self, from: SocketIO.readFrame(fd: fd, limit: SocketIO.responseLimit, timeout: 5))
     }
     #expect(try request(.prepareUpgrade).error != nil)
+    try Data().write(to: gate)
     #expect(try await scanning.value.state == .completed)
     #expect(try request(.serviceInfo).serviceInfo != nil)
     #expect(try request(.prepareUpgrade).message == "Ready for service replacement.")

@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct ClamAVApp: App {
     @NSApplicationDelegateAdaptor(ClamAVApplicationDelegate.self) private var appDelegate
+    @Environment(\.openWindow) private var openWindow
     private var state: AppState { appDelegate.state }
 
     var body: some Scene {
@@ -32,14 +33,25 @@ struct ClamAVApp: App {
                     .keyboardShortcut("u", modifiers: [.command, .shift])
                     .disabled(state.isUpdating)
             }
+            CommandGroup(after: .sidebar) {
+                ForEach(Array(Page.allCases.filter { $0 != .settings }.enumerated()), id: \.element) { index, page in
+                    Button(page.rawValue) { navigate(to: page) }
+                        .keyboardShortcut(KeyEquivalent(Character(String(index + 1))), modifiers: .command)
+                }
+            }
             CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { state.selectedPage = .settings; NSApp.activate(ignoringOtherApps: true) }
+                Button("Settings…") { navigate(to: .settings) }
                     .keyboardShortcut(",", modifiers: [.command])
             }
         }
         MenuBarExtra("ClamAV for Mac", systemImage: state.isScanning ? "magnifyingglass" : "shield.lefthalf.filled") {
             MenuBarView(state: state)
         }
+    }
+    private func navigate(to page: Page) {
+        state.selectedPage = page
+        if !NSApp.windows.contains(where: { $0.isVisible && $0.canBecomeMain }) { openWindow(id: "main") }
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 

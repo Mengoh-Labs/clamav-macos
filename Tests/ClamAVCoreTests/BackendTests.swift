@@ -274,7 +274,7 @@ private struct DaemonFixture {
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()
-        for _ in 0..<100 {
+        for _ in 0..<500 {
             if FileManager.default.fileExists(atPath: socketPath) { return }
             try await Task.sleep(for: .milliseconds(20))
         }

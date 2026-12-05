@@ -114,6 +114,13 @@
         },
         "automaticUpdatesEnabled": {
           "type": "boolean"
+        },
+        "signatureExceptions": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "$ref": "#/$defs/signatureException"
+          }
         }
       },
       "required": [
@@ -267,6 +274,30 @@
         "scannedFiles",
         "findings",
         "errors"
+      ]
+    },
+    "signatureException": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": {
+          "const": 1
+        },
+        "id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "signature": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 256,
+          "pattern": "^(?!Heuristics\\.)(?!.*\\.UNOFFICIAL$)[A-Za-z0-9._-]+(?![\\s\\S])"
+        }
+      },
+      "required": [
+        "version",
+        "id",
+        "signature"
       ]
     }
   }
