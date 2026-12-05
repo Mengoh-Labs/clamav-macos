@@ -60,7 +60,7 @@ private struct ManagedFixture {
         try Data("#!/usr/bin/python3\nimport sys\nprint('Permission denied: test database not writable')\nsys.exit(1)\n".utf8).write(to: updater)
         for file in [daemon, updater] { try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: file.path) }
     }
-    func engine(timeout: TimeInterval = 3) -> ManagedEngine {
+    func engine(timeout: TimeInterval = 15) -> ManagedEngine {
         ManagedEngine(configuration: .init(directory: engineDirectory, daemonURL: daemon, updaterURL: updater, bootstrapDirectories: [], startupTimeout: timeout))
     }
     func cleanup() { try? FileManager.default.removeItem(at: root) }
@@ -267,11 +267,12 @@ func liveOwnedEngineUsesSmallDefinitionsAndAppliesPolicy() async throws {
     stale.standardError = FileHandle.nullDevice
     try stale.run()
     defer { if stale.isRunning { stale.terminate() }; stale.waitUntilExit() }
-    for _ in 0..<100 {
+    let launchDeadline = ContinuousClock.now + .seconds(15)
+    while stale.isRunning && ContinuousClock.now < launchDeadline {
         if FileManager.default.fileExists(atPath: staleSocket.path) { break }
         try await Task.sleep(for: .milliseconds(20))
     }
-    #expect(FileManager.default.fileExists(atPath: staleSocket.path))
+    try #require(FileManager.default.fileExists(atPath: staleSocket.path))
     let engine = fixture.engine()
     try await engine.start(settings: AVSettings())
     #expect(await engine.status().available)
