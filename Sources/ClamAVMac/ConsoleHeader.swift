@@ -9,6 +9,7 @@ struct ConsoleView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focusedPage: Page?
+    @State private var hostHistory: HostHistory?
     @State private var sidebarHeight: CGFloat = 800
     private var compactSidebar: Bool { sidebarHeight < 560 }
     private var page: Page { state.selectedPage ?? .overview }
@@ -52,6 +53,10 @@ struct ConsoleView: View {
             }
         }
         .animation(reduceMotion ? nil : .smooth(duration: 0.24), value: sidebarVisible)
+        .task {
+            guard !ProcessInfo.processInfo.processName.contains("xctest"), Bundle.main.bundleIdentifier == "com.mengohlabs.clamav" else { return }
+            hostHistory = await Task.detached(priority: .utility) { HostHistory.load() }.value
+        }
         .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { sidebarHeight = $0 }
         .onChange(of: state.selectedPage) { _, newPage in if focusedPage != newPage { focusedPage = nil } }
     }
@@ -142,8 +147,8 @@ struct ConsoleView: View {
         switch page {
         case .overview: OverviewView(state: state)
         case .scan: ScanView(state: state)
-        case .detections: DetectionsView(state: state)
-        case .quarantine: QuarantineView(state: state)
+        case .detections: HostHistorySection(moved: false, history: hostHistory) { DetectionsView(state: state) }
+        case .quarantine: HostHistorySection(moved: true, history: hostHistory) { QuarantineView(state: state) }
         case .history: HistoryView(state: state)
         case .settings: SettingsView(state: state)
         }
