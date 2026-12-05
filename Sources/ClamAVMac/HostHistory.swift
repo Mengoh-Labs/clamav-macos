@@ -479,17 +479,17 @@ struct HostHistorySection<Current: View>: View {
                                     .accessibilityHint("Select a record to inspect its source, paths, and evidence")
                             }
                         }
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 15)).clipShape(RoundedRectangle(cornerRadius: 15))
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
                     Text("Host logs are historical observations, not the managed vault inventory or a current scan. A move record alone does not prove that its stored file still exists.").font(.system(size: 11)).foregroundStyle(.secondary)
                     ForEach(history.issues, id: \.self) { Text($0).font(.system(size: 11)).foregroundStyle(.secondary).textSelection(.enabled) }
                 }.padding(.horizontal, 32).padding(.bottom, 32)
             } else {
-                EngineLoadingPlaceholder(title: "Reading host records…", accessibilityText: "Reading historical host scan records").padding(32).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                RecordSkeleton(label: "Loading host history").padding(.horizontal, 32).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .onChange(of: search) { _, _ in selection = nil }
         .onChange(of: showHost) { _, _ in selection = nil }
-        .inspector(isPresented: Binding(get: { showHost && selected != nil }, set: { if !$0 { selection = nil } })) {
+        .recordDetails(isPresented: showHost && selected != nil) {
             if let event = selected {
                 FileDetailsView(evidence: evidence(event), onClose: { selection = nil },
                                 onRelease: moved && !releasedIDs.contains(event.id) ? { pendingRelease = event } : nil,

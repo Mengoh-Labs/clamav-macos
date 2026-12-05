@@ -1,6 +1,59 @@
 import ClamAVCore
 import SwiftUI
 
+
+extension View {
+    func recordDetails<Details: View>(isPresented: Bool, @ViewBuilder details: () -> Details) -> some View {
+        modifier(RecordDetailsLayout(isPresented: isPresented, details: details()))
+    }
+}
+
+private struct RecordDetailsLayout<Details: View>: ViewModifier {
+    let isPresented: Bool
+    let details: Details
+    func body(content: Content) -> some View {
+        GeometryReader { bounds in
+            let compact = bounds.size.width < 720
+            HStack(spacing: 0) {
+                content
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityHidden(compact && isPresented)
+                if isPresented && !compact {
+                    Divider()
+                    details.frame(width: min(400, bounds.size.width * 0.41))
+                }
+            }
+            .overlay {
+                if compact && isPresented {
+                    details.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.surface)
+                }
+            }
+        }
+    }
+}
+
+struct RecordSkeleton: View {
+    let label: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(label).font(.caption).foregroundStyle(.secondary).padding(.vertical, 8)
+            ForEach(0..<5) { row in
+                HStack(spacing: 16) {
+                    ForEach(0..<3) { column in
+                        GeometryReader { bounds in
+                            Capsule().fill(.secondary.opacity(0.15))
+                                .frame(width: bounds.size.width * ((row + column).isMultiple(of: 2) ? 0.82 : 0.61), height: 8)
+                        }.frame(height: 8)
+                    }
+                }.padding(.vertical, 9)
+                Divider()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+    }
+}
+
 struct WideTable<Content: View>: View {
     let minimumWidth: CGFloat
     @ViewBuilder var content: Content
@@ -10,7 +63,7 @@ struct WideTable<Content: View>: View {
                 content.font(.system(size: 12)).scrollContentBackground(.hidden)
                     .frame(width: max(minimumWidth, geometry.size.width), height: geometry.size.height)
             }
-        }.background(ClamTheme.panel)
+        }
     }
 }
 
@@ -67,7 +120,7 @@ struct DetectionsView: View {
                     Button("Quarantine…", systemImage: "archivebox") { pending = selected }.buttonStyle(ClamActionStyle(primary: false)).disabled(selected == nil || state.isMutating)
                 }
                 if loading {
-                    EngineLoadingPlaceholder(title: "Loading records…", accessibilityText: "Loading retained records").padding(25).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    RecordSkeleton(label: "Loading retained records").padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else if filtered.isEmpty {
                     ClamEmptyState(title: search.isEmpty ? "No findings recorded." : "No matching findings.", detail: search.isEmpty ? "Findings appear here after a scan. An empty list does not describe the safety of this Mac." : "Try another signature, finding type, or file path.", symbol: "doc.text.magnifyingglass")
                 } else {
@@ -81,10 +134,10 @@ struct DetectionsView: View {
                         }.tableStyle(.inset(alternatesRowBackgrounds: true)).accessibilityLabel("Recorded scan findings")
                     }
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 15)).clipShape(RoundedRectangle(cornerRadius: 15))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }.padding(.horizontal, 32).padding(.bottom, 32)
         .onChange(of: search) { _, _ in selection = nil }
-        .inspector(isPresented: Binding(get: { selected != nil }, set: { if !$0 { selection = nil } })) {
+        .recordDetails(isPresented: selected != nil) {
             if let finding = selected {
                 FileDetailsView(evidence: .finding(finding), onClose: { selection = nil },
                                 onAddException: { addExactFileException(finding.path, state: state) }, actionsEnabled: !state.isMutating)
@@ -115,7 +168,7 @@ struct QuarantineView: View {
                     Button("Delete…", systemImage: "trash", role: .destructive) { deleting = true; pending = selected }.buttonStyle(ClamActionStyle(primary: false)).disabled(selected == nil || state.isMutating)
                 }
                 if loading {
-                    EngineLoadingPlaceholder(title: "Loading records…", accessibilityText: "Loading retained records").padding(25).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    RecordSkeleton(label: "Loading retained records").padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else if filtered.isEmpty {
                     ClamEmptyState(title: search.isEmpty ? "Quarantine is empty." : "No matching files.", detail: search.isEmpty ? "Quarantine a recorded finding to isolate its file. You can review its original path and signature here before restoring or deleting it." : "Try another signature, original path, or SHA-256 hash.", symbol: "archivebox")
                 } else {
@@ -128,10 +181,10 @@ struct QuarantineView: View {
                         }.tableStyle(.inset(alternatesRowBackgrounds: true)).accessibilityLabel("Quarantined files")
                     }
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 15)).clipShape(RoundedRectangle(cornerRadius: 15))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }.padding(.horizontal, 32).padding(.bottom, 32)
         .onChange(of: search) { _, _ in selection = nil }
-        .inspector(isPresented: Binding(get: { selected != nil }, set: { if !$0 { selection = nil } })) {
+        .recordDetails(isPresented: selected != nil) {
             if let item = selected {
                 FileDetailsView(evidence: .quarantine(item), onClose: { selection = nil },
                                 onRelease: { deleting = false; pending = item },
@@ -158,7 +211,7 @@ struct HistoryView: View {
             VStack(spacing: 0) {
                 RecordToolbar(title: "Retained scan records", count: loading ? nil : filtered.count, search: $search, prompt: "Search path, kind, status, or error") { EmptyView() }
                 if loading {
-                    EngineLoadingPlaceholder(title: "Loading records…", accessibilityText: "Loading retained records").padding(25).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    RecordSkeleton(label: "Loading retained records").padding(.horizontal, 20).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                 } else if filtered.isEmpty {
                     ClamEmptyState(title: search.isEmpty ? "No scan history yet." : "No matching scans.", detail: search.isEmpty ? "Run a scan to record inspected paths, findings, skipped entries, and coverage errors." : "Try another path, scan kind, status, or error.", symbol: "clock.arrow.circlepath")
                 } else {
@@ -176,11 +229,11 @@ struct HistoryView: View {
                         }.tableStyle(.inset(alternatesRowBackgrounds: true)).accessibilityLabel("Scan history and coverage")
                     }.frame(minHeight: 120)
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity).background(ClamTheme.panel, in: RoundedRectangle(cornerRadius: 15)).clipShape(RoundedRectangle(cornerRadius: 15))
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }.padding(.horizontal, 32).padding(.bottom, 32)
         .onChange(of: search) { _, _ in selection = nil }
         .onAppear { if let initialSelection { selection = initialSelection } }
-        .inspector(isPresented: Binding(get: { filtered.contains { $0.id == selection } }, set: { if !$0 { selection = nil } })) {
+        .recordDetails(isPresented: filtered.contains { $0.id == selection }) {
             if let scan = filtered.first(where: { $0.id == selection }) {
                 VStack(spacing: 0) {
                     HStack { Text("Scan details").font(.headline); Spacer(); Button { selection = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).frame(width: 28, height: 28).accessibilityLabel("Close scan details") }.padding(16)
