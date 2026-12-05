@@ -238,7 +238,7 @@ struct HistoryView: View {
                 VStack(spacing: 0) {
                     HStack { Text("Scan details").font(.headline); Spacer(); Button { selection = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).frame(width: 28, height: 28).accessibilityLabel("Close scan details") }.padding(16)
                     Divider()
-                    ScrollView { ScanDetail(scan: scan).padding(16) }
+                    ScrollView { ScanDetail(scan: scan, state: state).id(scan.id).padding(16) }
                 }.inspectorColumnWidth(min: 280, ideal: 370, max: 620).onExitCommand { selection = nil }
             }
         }

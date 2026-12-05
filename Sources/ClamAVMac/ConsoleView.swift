@@ -1,3 +1,4 @@
+import AppKit
 import ClamAVCore
 import SwiftUI
 
@@ -15,6 +16,7 @@ struct ScanView: View {
                         scope("Choose Files or Folders…", detail: "Inspect a specific file or location", symbol: "folder", action: state.chooseScan)
                     }.disabled(state.isScanning || state.engineIsPreparing)
                 }
+                SavedScanLocations(state: state)
                 if state.engineIsPreparing && !state.isScanning {
                     ClamPanel { EngineLoadingPlaceholder() }
                 }
@@ -35,7 +37,7 @@ struct ScanView: View {
                     }
                 }
                 if let scan = state.scans.first {
-                    ScanDetail(scan: scan)
+                    ScanDetail(scan: scan, state: state).id(scan.id)
                 } else if !state.engineIsPreparing {
                     ClamPanel(padding: 0) { ClamEmptyState(title: "Choose a place to start.", detail: "Scan results will include inspected files, findings, skipped entries, and coverage errors.", symbol: "doc.text.magnifyingglass") }
                 }
@@ -63,8 +65,60 @@ struct ScanView: View {
     }
 }
 
+private struct SavedScanLocations: View {
+    @Bindable var state: AppState
+    @AppStorage("clamav.scan.savedLocations") private var encodedLocations = Data()
+    private var locations: [String] {
+        (try? JSONDecoder().decode([String].self, from: encodedLocations)) ?? []
+    }
+    private func save(_ paths: [String]) {
+        do { encodedLocations = try JSONEncoder().encode(paths) }
+        catch { state.errorMessage = error.localizedDescription }
+    }
+    private func chooseLocations() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Save locations"
+        panel.begin { response in
+            guard response == .OK else { return }
+            var paths = locations
+            for url in panel.urls {
+                let path = url.standardizedFileURL.path
+                if !paths.contains(path) { paths.append(path) }
+            }
+            save(paths)
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Saved scan locations").font(.headline)
+                Spacer()
+                Button("Add…", action: chooseLocations)
+            }
+            ForEach(locations, id: \.self) { path in
+                HStack {
+                    Text(path).lineLimit(2).truncationMode(.middle).help(path)
+                    Spacer()
+                    Button("Scan") { state.startScan(paths: [path], kind: .custom) }
+                        .disabled(state.isScanning || state.engineIsPreparing)
+                        .accessibilityLabel("Scan " + path)
+                    Button { save(locations.filter { $0 != path }) } label: { Image(systemName: "minus.circle") }
+                        .buttonStyle(.borderless).accessibilityLabel("Remove saved location " + path)
+                }
+            }
+        }.padding(.horizontal, 20)
+    }
+}
+
 struct ScanDetail: View {
     let scan: ScanRecord
+    @Bindable var state: AppState
+    @State private var findingToInspect: ScanFinding?
+    @State private var pendingQuarantine: ScanFinding?
+    @State private var showAllFindings = false
     @State private var showAllErrors = false
     @State private var showAllPaths = false
     var body: some View {
@@ -92,6 +146,28 @@ struct ScanDetail: View {
                     ForEach(showAllPaths ? scan.paths : Array(scan.paths.prefix(3)), id: \.self) { path in Text(path).font(.system(size: 11, design: .monospaced)).foregroundStyle(ClamTheme.muted).textSelection(.enabled) }
                     if scan.paths.count > 3 { Button(showAllPaths ? "Show fewer paths" : "Show all \(scan.paths.count) paths") { showAllPaths.toggle() }.buttonStyle(ClamPressStyle()).font(.system(size: 11)) }
                 }
+                if !scan.findings.isEmpty {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Affected files").font(.headline)
+                        ForEach(showAllFindings ? scan.findings : Array(scan.findings.prefix(5))) { finding in
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(finding.signature).font(.subheadline.bold())
+                                Text(finding.path).font(.caption).textSelection(.enabled)
+                                HStack {
+                                    Button("Inspect") { findingToInspect = finding }
+                                    if finding.kind != .heuristic {
+                                        Button("Quarantine…") { pendingQuarantine = finding }
+                                            .disabled(state.isMutating)
+                                    }
+                                }
+                            }
+                            Divider()
+                        }
+                        if scan.findings.count > 5 {
+                            Button(showAllFindings ? "Show fewer files" : "Show all affected files") { showAllFindings.toggle() }
+                        }
+                    }
+                }
                 if !scan.errors.isEmpty {
                     VStack(alignment: .leading, spacing: 10) {
                         Label("\(scan.errors.count) coverage errors", systemImage: "exclamationmark.triangle").font(.system(size: 12, weight: .semibold)).foregroundStyle(.orange)
@@ -102,6 +178,17 @@ struct ScanDetail: View {
                 Text("Skipped counts describe encountered entries or subtree roots, not the number of descendants excluded from inspection.").font(.system(size: 11)).lineSpacing(4).foregroundStyle(ClamTheme.muted)
             }
         }
+        .sheet(item: $findingToInspect) { finding in
+            FileDetailsView(evidence: .finding(finding), onClose: { findingToInspect = nil },
+                            onAddException: { addExactFileException(finding.path, state: state) },
+                            actionsEnabled: !state.isMutating)
+                .frame(minWidth: 320, idealWidth: 440, minHeight: 340, idealHeight: 540)
+        }
+        .alert("Quarantine this file?", isPresented: Binding(get: { pendingQuarantine != nil }, set: { if !$0 { pendingQuarantine = nil } }), presenting: pendingQuarantine) { finding in
+            Button("Cancel", role: .cancel) { pendingQuarantine = nil }
+            Button("Quarantine", role: .destructive) { state.quarantineFinding(finding); pendingQuarantine = nil }
+        } message: { finding in Text(finding.path + "\n" + finding.signature) }
+
     }
     private func measurement(_ label: String, value: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
