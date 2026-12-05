@@ -146,6 +146,10 @@ struct ScanDetail: View {
                     ForEach(showAllPaths ? scan.paths : Array(scan.paths.prefix(3)), id: \.self) { path in Text(path).font(.system(size: 11, design: .monospaced)).foregroundStyle(ClamTheme.muted).textSelection(.enabled) }
                     if scan.paths.count > 3 { Button(showAllPaths ? "Show fewer paths" : "Show all \(scan.paths.count) paths") { showAllPaths.toggle() }.buttonStyle(ClamPressStyle()).font(.system(size: 11)) }
                 }
+                if let outcome = scan.responseOutcome {
+                    LabeledContent("Malware response", value: outcome.replacingOccurrences(of: "_", with: " ").capitalized)
+                    if let error = scan.responseError { Text(error).font(.caption).textSelection(.enabled) }
+                }
                 if !scan.findings.isEmpty {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("Affected files").font(.headline)

@@ -56,7 +56,7 @@ public actor AntivirusConnection {
             // detection-policy settings can require a restart and rollback.
             let responseTimeout: TimeInterval
             switch request.operation {
-            case .scan: responseTimeout = 86_400
+            case .scan, .respond: responseTimeout = 86_400
             case .update: responseTimeout = 600
             case .settings: responseTimeout = 240
             default: responseTimeout = 60
@@ -87,6 +87,11 @@ public actor AntivirusConnection {
     public func scan(paths: [String], kind: ScanKind) async throws -> ScanRecord {
         let response = try await exchange(Request(operation: .scan, paths: paths, kind: kind))
         guard let scan = response.scan else { throw IPCError.invalid("Service response omitted its scan result.") }; return scan
+    }
+    public func respond(path: String) async throws -> MalwareResponse {
+        let reply = try await exchange(Request(operation: .respond, paths: [path]))
+        guard let result = reply.malwareResponse else { throw IPCError.invalid("Missing malware response receipt.") }
+        return result
     }
     public func cancelScan() async {
         do { _ = try await exchange(Request(operation: .cancel)) }

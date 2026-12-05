@@ -19,6 +19,7 @@ final class AppState {
     var updateMessage: String?
     var operationMessage: String?
     var definitionUpdateStatus = "Checking automatic definition updates…"
+    var malwareResponseStatus = "Checking Downloads monitoring…"
     var schedulerStatus = "Checking background scheduler…"
     var notificationStatus = "Use the button below to review or grant notification permission."
     private let notifications = DetectionNotifications()
@@ -55,6 +56,7 @@ final class AppState {
         isScanning = scanTask != nil || snapshot.scans.contains { $0.state == .running || $0.state == .queued }
         if quarantine != snapshot.quarantine { quarantine = snapshot.quarantine }
         if settings != snapshot.settings { settings = snapshot.settings }
+        malwareResponseStatus = snapshot.malwareResponseStatus ?? "Downloads monitoring unavailable."
         schedulerStatus = snapshot.schedulerStatus ?? "Scheduler status is unavailable from the background service."
         definitionUpdateStatus = snapshot.definitionUpdateStatus ?? "Automatic update status is unavailable from the background service."
     }

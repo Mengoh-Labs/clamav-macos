@@ -84,6 +84,10 @@ struct SettingsView: View {
         }
     }
     @ViewBuilder private var detection: some View {
+        Section("Malware response") {
+            Toggle("Monitor Downloads and quarantine confirmed malware", isOn: Binding(get: { draft.watchDownloads == true }, set: { draft.watchDownloads = $0 }))
+            Text(state.malwareResponseStatus).font(.caption).foregroundStyle(.secondary)
+        }
         Section("Finding types") {
             Toggle("Detect potentially unwanted applications", isOn: $draft.detectPUA).disabled(!policyManaged)
             Text("Potentially unwanted applications are classified separately from malware. Review the signature and path before quarantining.").font(.system(size: 11)).lineSpacing(3).foregroundStyle(ClamTheme.muted)

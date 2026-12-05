@@ -24,3 +24,7 @@ reported saved. External-engine changes are rejected. Ignore-list files alone
 never count as installed detection databases. This adds no IPC operation or
 breaking envelope change; the settings model and snapshot v1 schema evolve
 together under the existing additive-field compatibility rule.
+
+The signed CLI accepts `respond -- /absolute/file` for one local file. On successful processing it emits `malware-response-v1.schema.json` as JSON on stdout. Use the outcome to distinguish a clean inspection, review-only finding, verified quarantine, incomplete coverage, and failed response. A transport or validation failure exits nonzero and must never be interpreted as a clean inspection. Scan and vault UUIDs correlate the receipt with retained history. Each request scans the current file; retries after quarantine may report incomplete because the original file has moved.
+
+Standalone Downloads monitoring is off by default. Enable it in Settings → Detection and save. The per-user service samples the directory every five seconds and queues new or modified regular files after two matching observations. Existing files at enable or service restart are the baseline. Subdirectories and symlinks are outside this mode. It is asynchronous post-write inspection, and requires access to Downloads.

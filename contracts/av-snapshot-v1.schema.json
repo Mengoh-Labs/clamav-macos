@@ -5,6 +5,9 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
+    "malwareResponseStatus": {
+      "type": "string"
+    },
     "engine": {
       "$ref": "#/$defs/engine"
     },
@@ -111,6 +114,9 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 23
+        },
+        "watchDownloads": {
+          "type": "boolean"
         },
         "automaticUpdatesEnabled": {
           "type": "boolean"
@@ -263,6 +269,22 @@
           "type": "integer",
           "minimum": 0,
           "description": "Encountered skipped entries or subtree roots, not an estimate of descendant files. Absent for legacy records with unknown skip counts."
+        },
+        "responseOutcome": {
+          "enum": [
+            "quarantined",
+            "review",
+            "no_detection",
+            "incomplete",
+            "response_failed"
+          ]
+        },
+        "responseQuarantineID": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "responseError": {
+          "type": "string"
         }
       },
       "required": [

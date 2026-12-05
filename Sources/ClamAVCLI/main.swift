@@ -36,6 +36,9 @@ import ClamAVIPC
             if record.state == .cancelled { exit(130) }
             if record.state != .completed { exit(2) }
             if !record.findings.isEmpty { exit(1) }
+        case "respond":
+            guard arguments.count == 3, arguments[1] == "--" else { throw CLIError.usage("respond -- /absolute/file") }
+            try output(try await service.respond(path: arguments[2]))
         case "update": try output(try await service.updateDefinitions())
         case "cancel":
             await service.cancelScan()
@@ -61,7 +64,7 @@ import ClamAVIPC
                 else { try await service.deleteQuarantine(item) }
                 try output(await service.snapshot())
             }
-        case "help", "--help", "-h": print("clamav-mac status | scan [--full] -- <path>... | cancel | update | exclude add|remove --file|--directory /path | quarantine <finding-id> | restore <item-id> | delete <item-id>")
+        case "help", "--help", "-h": print("clamav-mac status | respond -- /absolute/file | scan [--full] -- <path>... | cancel | update | exclude add|remove --file|--directory /path | quarantine <finding-id> | restore <item-id> | delete <item-id>")
         default: throw CLIError.usage("Unknown command; run clamav-mac help")
         }
     }

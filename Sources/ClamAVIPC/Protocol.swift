@@ -9,7 +9,7 @@ public enum IPCError: Error, LocalizedError, Sendable {
     }
 }
 
-enum Operation: String, Codable, Sendable { case snapshot, scan, cancel, update, settings, quarantine, restore, delete, serviceInfo, prepareUpgrade }
+enum Operation: String, Codable, Sendable { case snapshot, scan, respond, cancel, update, settings, quarantine, restore, delete, serviceInfo, prepareUpgrade }
 struct Request: Codable, Sendable {
     var version = 1
     var id = UUID()
@@ -28,6 +28,7 @@ struct Response: Codable, Sendable {
     var message: String?
     var item: QuarantineItem?
     var error: String?
+    var malwareResponse: MalwareResponse?
     var serviceInfo: RunningServiceIdentity?
 }
 

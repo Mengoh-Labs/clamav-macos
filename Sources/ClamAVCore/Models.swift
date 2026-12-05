@@ -13,6 +13,9 @@ public struct ScanFinding: Codable, Sendable, Identifiable, Equatable {
     public init(id: UUID = UUID(), path: String, signature: String, kind: FindingKind, detectedAt: Date = Date()) { self.id = id; self.path = path; self.signature = signature; self.kind = kind; self.detectedAt = detectedAt }
 }
 public struct ScanRecord: Codable, Sendable, Identifiable, Equatable {
+    public var responseOutcome: String?
+    public var responseQuarantineID: UUID?
+    public var responseError: String?
     public var id: UUID
     public var kind: ScanKind
     public var paths: [String]
@@ -50,6 +53,7 @@ public struct AVSettings: Codable, Sendable, Equatable {
     public var alertBrokenExecutables: Bool
     public var scheduleEnabled: Bool
     public var scheduleHour: Int
+    public var watchDownloads: Bool?
     public var automaticUpdatesEnabled: Bool?
     public var signatureExceptions: [SignatureException]?
     public init(exclusions: [PathExclusion] = [], detectPUA: Bool = false, alertEncryptedArchives: Bool = false, alertBrokenExecutables: Bool = false, scheduleEnabled: Bool = false, scheduleHour: Int = 3, automaticUpdatesEnabled: Bool? = nil, signatureExceptions: [SignatureException]? = nil) { self.exclusions = exclusions; self.detectPUA = detectPUA; self.alertEncryptedArchives = alertEncryptedArchives; self.alertBrokenExecutables = alertBrokenExecutables; self.scheduleEnabled = scheduleEnabled; self.scheduleHour = scheduleHour; self.automaticUpdatesEnabled = automaticUpdatesEnabled; self.signatureExceptions = signatureExceptions }
@@ -67,6 +71,7 @@ public struct AVSnapshot: Codable, Sendable, Equatable {
     public var settings: AVSettings
     public var scans: [ScanRecord]
     public var quarantine: [QuarantineItem]
+    public var malwareResponseStatus: String?
     public var schedulerStatus: String?
     public var definitionUpdateStatus: String?
     public init(engine: EngineStatus, settings: AVSettings = .init(), scans: [ScanRecord] = [], quarantine: [QuarantineItem] = [], schedulerStatus: String? = nil, definitionUpdateStatus: String? = nil) { self.engine = engine; self.settings = settings; self.scans = scans; self.quarantine = quarantine; self.schedulerStatus = schedulerStatus; self.definitionUpdateStatus = definitionUpdateStatus }

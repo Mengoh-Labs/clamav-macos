@@ -62,6 +62,7 @@ public final class ServiceHost: @unchecked Sendable {
     private let connections = DispatchSemaphore(value: 16)
     private let socketInode: ino_t
     private let ownership: HostOwnership
+    private let monitor = DownloadsResponseMonitor()
     private let scheduler: DailyScheduler
     private let automaticUpdates: AutomaticDefinitionUpdates
     private let lifecycle: HostLifecycle
@@ -146,6 +147,15 @@ public final class ServiceHost: @unchecked Sendable {
                 do { try await service.startManagedEngine() } catch { }
             }
         })
+        lifecycle.add(Task { [monitor, service, lifecycle, notificationRelay] in
+            await monitor.run(service: service) { path in
+                guard lifecycle.beginWork() else { throw AntivirusError.busy }
+                defer { lifecycle.endWork() }
+                let receipt = try await service.respond(path: path, trigger: .realTime)
+                await notificationRelay.wakeForFindings(receipt.findings)
+                return receipt
+            }
+        })
         lifecycle.add(Task { [scheduler] in await scheduler.run() })
         lifecycle.add(Task { [automaticUpdates] in await automaticUpdates.run() })
         DispatchQueue.global(qos: .utility).async { [self] in
@@ -209,6 +219,7 @@ public final class ServiceHost: @unchecked Sendable {
                 catch { lifecycle.endUpgrade(); throw error }
             case .snapshot:
                 var snapshot = await service.snapshot()
+                snapshot.malwareResponseStatus = await monitor.status
                 snapshot.schedulerStatus = await scheduler.status
                 snapshot.definitionUpdateStatus = await automaticUpdates.status
                 response.snapshot = snapshot
@@ -218,6 +229,11 @@ public final class ServiceHost: @unchecked Sendable {
                 let result = try await service.scan(paths: paths, kind: kind)
                 response.scan = result
                 await notificationRelay.wakeForFindings(result.findings)
+            case .respond:
+                guard let paths = request.paths, paths.count == 1 else { throw IPCError.invalid("One file path is required.") }
+                let receipt = try await service.respond(path: paths[0], trigger: .manual)
+                response.malwareResponse = receipt
+                await notificationRelay.wakeForFindings(receipt.findings)
             case .cancel: await service.cancelScan()
             case .update:
                 response.message = try await service.updateDefinitions()

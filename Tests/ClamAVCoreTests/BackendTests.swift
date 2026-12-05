@@ -718,3 +718,20 @@ private func aclText(file: URL) throws -> String {
     #expect(denied.skippedEntries == 0)
     #expect(denied.errors.contains { $0.hasPrefix(unreadable.path + ":") })
 }
+
+@Test func fileResponseReceiptsMatchVerifiedVaultAndCoverage() async throws {
+    let fixture = try Fixture(); defer { fixture.cleanup() }
+    let service = fixture.service()
+    let infected = try fixture.file("infected-response")
+    let result = try await service.respond(path: infected.path, trigger: .realTime)
+    #expect(result.outcome == "quarantined")
+    let snapshot = await service.snapshot()
+    #expect(snapshot.scans.first?.responseQuarantineID == result.quarantineID)
+    #expect(snapshot.scans.first?.responseOutcome == "quarantined")
+    #expect(snapshot.quarantine.first?.id == result.quarantineID)
+    #expect(!FileManager.default.fileExists(atPath: infected.path))
+    let clean = try fixture.file("clean")
+    #expect(try await service.respond(path: clean.path, trigger: .manual).outcome == "no_detection")
+    #expect(try await service.respond(path: fixture.root.path, trigger: .manual).outcome == "incomplete")
+    #expect(try await service.respond(path: fixture.file("partial").path, trigger: .manual).outcome == "incomplete")
+}

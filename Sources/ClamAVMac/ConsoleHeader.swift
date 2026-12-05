@@ -81,7 +81,7 @@ struct ConsoleView: View {
                     .font(.system(size: 12, weight: .semibold))
                 if !compactSidebar {
                     Text(state.isScanning ? "A scan is running." : "Manual and scheduled scans.").font(.system(size: 11)).foregroundStyle(ClamTheme.muted)
-                    Text("Real-time protection unavailable").font(.system(size: 10)).foregroundStyle(ClamTheme.muted)
+                    Text(state.malwareResponseStatus).font(.system(size: 10)).foregroundStyle(ClamTheme.muted)
                 }
             }.padding(compactSidebar ? 10 : 14).frame(maxWidth: .infinity, alignment: .leading)
                 .background(ClamTheme.surface.opacity(0.7), in: RoundedRectangle(cornerRadius: 12)).padding(.bottom, compactSidebar ? 10 : 18)
@@ -217,7 +217,7 @@ struct OverviewView: View {
                     }
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "shield.slash").foregroundStyle(ClamTheme.muted)
-                        Text("Real-time protection is unavailable in this development build. Files are inspected by manual and scheduled scans.").font(.system(size: 12)).foregroundStyle(ClamTheme.muted)
+                        Text(state.malwareResponseStatus + " System-wide on-access protection is unavailable.").font(.system(size: 12)).foregroundStyle(ClamTheme.muted)
                     }
                     Text("App counts exclude host logs. Repeated app scans may record the same finding. This build runs with your account’s permissions. Full-disk scans may need Full Disk Access in System Settings.")
                         .font(.system(size: 11)).lineSpacing(4).foregroundStyle(ClamTheme.muted)

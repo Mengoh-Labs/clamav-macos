@@ -248,7 +248,7 @@ public actor AntivirusService {
         ownership = nil
     }
 
-    public func scan(paths: [String], kind: ScanKind, trigger: ScanTrigger = .manual) async throws -> ScanRecord {
+    public func scan(paths: [String], kind: ScanKind, trigger: ScanTrigger = .manual, singleFile: Bool = false) async throws -> ScanRecord {
         try requireOperationalStorage()
         guard activeScan == nil, !updating else { throw AntivirusError.busy }
         guard !paths.isEmpty else { throw AntivirusError.unsafePath("Choose at least one scan path.") }
@@ -315,6 +315,7 @@ public actor AntivirusService {
                     continue
                 }
                 if info.st_mode & S_IFMT == S_IFDIR {
+                    guard !singleFile else { throw AntivirusError.unsafePath("Malware response requires a regular file.") }
                     guard seenDirectories.insert(identity).inserted else { skipped += 1; continue }
                     var children = try FileManager.default.contentsOfDirectory(atPath: path).map { URL(fileURLWithPath: path).appendingPathComponent($0).path }
                     if kind == .full {
@@ -389,6 +390,16 @@ public actor AntivirusService {
         if let index = state.scans.firstIndex(where: { $0.id == record.id }) { state.scans[index] = record }
         try persist()
         return record
+    }
+
+    func recordResponse(_ receipt: MalwareResponse) throws {
+        guard let index = state.scans.firstIndex(where: { $0.id == receipt.scanID }) else {
+            throw AntivirusError.invalidState("Cannot find response scan in history.")
+        }
+        state.scans[index].responseOutcome = receipt.outcome
+        state.scans[index].responseQuarantineID = receipt.quarantineID
+        state.scans[index].responseError = receipt.errors.first
+        try persist()
     }
 
     public func updateDefinitions() async throws -> String {
