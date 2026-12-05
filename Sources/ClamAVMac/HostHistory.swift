@@ -101,7 +101,12 @@ private final class HostHistoryLoader {
     func load() -> HostHistory {
         let lock: Int32
         do {
-            try manager.createDirectory(at: configuration.cacheDirectory, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            let parent = configuration.cacheDirectory.deletingLastPathComponent()
+            try manager.createDirectory(at: parent, withIntermediateDirectories: true)
+            // Create the leaf with its final permissions before another reader can open it.
+            guard mkdir(configuration.cacheDirectory.path, 0o700) == 0 || errno == EEXIST else {
+                throw POSIXError(POSIXErrorCode(rawValue: errno) ?? .EIO)
+            }
             var info = stat()
             guard lstat(configuration.cacheDirectory.path, &info) == 0, info.st_mode & S_IFMT == S_IFDIR,
                   info.st_uid == geteuid(), info.st_mode & 0o077 == 0 else { throw ReadFailure("Host history cache must be a private directory owned by this user.") }
