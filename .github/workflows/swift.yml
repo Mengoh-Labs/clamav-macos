@@ -1,0 +1,15 @@
+name: Native macOS checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  swift:
+    runs-on: xcode-27
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - uses: actions/checkout@v4
+      - run: swift --version
+      - run: /usr/bin/python3 -c "import socket"
+      - run: swift test
+      - run: CONFIGURATION=debug scripts/build-app.sh
